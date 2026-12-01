@@ -714,7 +714,7 @@ function renderVilla(app) {
       const k = keyOf(s.name, t), st = statusOf(v, s.name, t);
       const note = (v.notes || {})[k], ph = (v.photos || {})[k] || [];
       h += `<div class="task"><div class="tn"><span>${esc(t)}</span>
-        <button class="delb ico2" data-note="${esc(k)}" aria-label="Not">📝</button><button class="delb ico2" data-photo="${esc(k)}" aria-label="Fotoğraf">📷</button><button class="delb ico2" data-qty="${esc(k)}" aria-label="Metraj">📐</button><button class="delb ico2${whoOf(v, k) ? ' whob' : ''}" data-who="${esc(k)}" data-gi="${gi}" aria-label="Sorumlu">${whoOf(v, k) ? '👷 ' + esc(whoOf(v, k)) : '👷'}</button><button class="silb" data-deltask="${gi}" data-t="${esc(t)}">Sil</button></div>` +
+        <button class="delb ico2 lbl" data-note="${esc(k)}" aria-label="Not">📝 Not</button><button class="delb ico2 big" data-photo="${esc(k)}" aria-label="Fotoğraf">📷</button><button class="delb ico2 lbl" data-qty="${esc(k)}" aria-label="Metraj">📐 Metraj</button><button class="delb ico2 big${whoOf(v, k) ? ' whob' : ''}" data-who="${esc(k)}" data-gi="${gi}" aria-label="Sorumlu">${whoOf(v, k) ? '👷 ' + esc(whoOf(v, k)) : '👷'}</button><button class="silb" data-deltask="${gi}" data-t="${esc(t)}">Sil</button></div>` +
         ((v.qty || {})[k] ? `<div class="mut">${qtyLabel(v.qty[k])}</div>` : '') +
         (note ? `<div class="note">${esc(note)}</div>` : '') +
         (ph.length ? `<div class="thumbs">${ph.map(id => `<img data-pid="${id}" data-k="${esc(k)}" alt="Fotoğraf">`).join('')}</div>` : '') + `<div class="chips">` +

@@ -77,7 +77,8 @@ main{padding:12px;max-width:640px;margin:0 auto;padding-bottom:90px}
 .space h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;color:var(--brand)}
 .task{padding:10px 0;border-top:1px solid var(--line)}
 .tn{font-size:17px;margin-bottom:6px;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
-.tn>span{margin-right:4px}
+.tn>span{flex:1 0 100%;margin-bottom:4px}
+.tn .ico2{margin-left:0;margin-right:6px}
 .silb{margin-left:auto;border:1px solid #e3b4ad;background:#fdf1ef;color:#c0392b;font:inherit;font-size:12px;font-weight:600;padding:2px 9px;border-radius:8px}
 .chips{display:flex;gap:4px}
 .chip{flex:1;min-width:0;border:1.5px solid var(--line);background:#fff;color:var(--mut);border-radius:8px;padding:9px 2px;font:inherit;font-size:13px}
@@ -100,6 +101,8 @@ label{font-size:14px;color:var(--mut)}
 select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin:4px 0 10px;background:#fff}
 #toast button{margin-left:6px;background:none;border:0;color:#ffd27a;font:inherit;font-weight:700;text-decoration:underline;padding:0 2px}
 .whoseg{overflow-x:auto;gap:2px;scrollbar-width:none}.whoseg::-webkit-scrollbar{display:none}.whoseg button{flex:0 0 auto;white-space:nowrap;padding:8px 12px}
+.ico2.big{font-size:24px;padding:0 6px;line-height:1}
+.ico2.lbl{font-size:13px;font-weight:600;color:var(--brand);background:#f3ece0;border-radius:10px;padding:3px 9px;margin-left:4px}
 .ico2.whob{font-size:13px;background:#efe6d6;border-radius:10px;padding:2px 9px;color:var(--brand);font-weight:600}
 .vnav{display:flex;gap:8px;margin-bottom:10px}
 .vnav .btn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px}

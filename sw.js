@@ -1,6 +1,6 @@
 'use strict';
 // Çevrimdışı önbellek. Dosyaları değiştirince CACHE sürümünü artır.
-const CACHE = 'santiye-takip-v5';
+const CACHE = 'santiye-takip-v6';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'site3d.js', 'vendor/three.min.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
