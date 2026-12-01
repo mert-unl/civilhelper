@@ -23,7 +23,11 @@ main{padding:12px;max-width:640px;margin:0 auto;padding-bottom:90px}
 .paper h2{margin:0}.paper h3{margin:16px 0 6px;color:var(--brand)}
 .paper table{width:100%;border-collapse:collapse;font-size:13px}
 .paper th,.paper td{border:1px solid var(--line);padding:5px 6px;text-align:left}
-@media print{header,.actions,.seg,#toast{display:none!important}body,.paper{background:#fff}main{max-width:none;padding:0}.paper{padding:0}}
+.pnote{white-space:pre-wrap;background:#faf6ee;border-left:3px solid var(--brand);padding:8px 10px;margin:8px 0}
+.psign{text-align:right;margin-top:28px;font-weight:600}
+[hidden]{display:none!important}
+.optbox{margin-bottom:10px}.optbox label{font-size:13px;color:var(--brand)}.optbox textarea{min-height:70px;font-family:inherit}
+@media print{header,.actions,.optbox,.seg,#toast{display:none!important}body,.paper{background:#fff}main{max-width:none;padding:0}.paper{padding:0}}
 .sheet{position:fixed;inset:0;z-index:30;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 .sheetbox{width:100%;max-width:640px;background:var(--card);border-radius:18px 18px 0 0;padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:85vh;overflow:auto}
 .sheetbox button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#fff;border-radius:12px;padding:14px;font:inherit;font-size:16px;color:var(--ink)}
@@ -72,7 +76,9 @@ main{padding:12px;max-width:640px;margin:0 auto;padding-bottom:90px}
 .space{margin-top:14px}
 .space h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;color:var(--brand)}
 .task{padding:10px 0;border-top:1px solid var(--line)}
-.tn{font-size:17px;margin-bottom:6px}
+.tn{font-size:17px;margin-bottom:6px;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.tn>span{margin-right:4px}
+.silb{margin-left:auto;border:1px solid #e3b4ad;background:#fdf1ef;color:#c0392b;font:inherit;font-size:12px;font-weight:600;padding:2px 9px;border-radius:8px}
 .chips{display:flex;gap:4px}
 .chip{flex:1;min-width:0;border:1.5px solid var(--line);background:#fff;color:var(--mut);border-radius:8px;padding:9px 2px;font:inherit;font-size:13px}
 .chip.on{color:#fff;font-weight:700;border-color:transparent}
@@ -92,4 +98,10 @@ label{font-size:14px;color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin:8px 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin:4px 0 10px;background:#fff}
+#toast button{margin-left:6px;background:none;border:0;color:#ffd27a;font:inherit;font-weight:700;text-decoration:underline;padding:0 2px}
+.whoseg{overflow-x:auto;gap:2px;scrollbar-width:none}.whoseg::-webkit-scrollbar{display:none}.whoseg button{flex:0 0 auto;white-space:nowrap;padding:8px 12px}
+.ico2.whob{font-size:13px;background:#efe6d6;border-radius:10px;padding:2px 9px;color:var(--brand);font-weight:600}
+.vnav{display:flex;gap:8px;margin-bottom:10px}
+.vnav .btn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px}
+.vnav .btn:disabled{opacity:.35}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:9}

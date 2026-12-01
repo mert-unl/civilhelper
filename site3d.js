@@ -5,9 +5,10 @@
 window.Site3D = (function () {
   const STATUS = [0x9aa4b2, 0x5aa0e0, 0xf0b429, 0xf08a3c, 0x4caf74];
   const statusFor = p => p <= 0 ? STATUS[0] : p < 34 ? STATUS[1] : p < 67 ? STATUS[2] : p < 100 ? STATUS[3] : STATUS[4];
-  const WALL = { 'Villa': 0xf6e6c6, 'Apartman': 0xf2dec4, 'Triplex': 0xf8ecd3, 'Dubleks': 0xf5e3c1, 'Müstakil Ev': 0xfaeed6, 'Biyoloji Merkezi': 0xf3e4c9, 'Butik': 0xf9e9cf, 'Kids Club': 0xfbefd6, 'Havuz ve Mekanik Oda': 0xf4e5c8, 'Arıtma Tesisi': 0xefe0c4, 'Peyzaj': 0xf6e8cc,
-    'Depo': 0xf1dcc0, 'Güvenlik Kulübesi': 0xf8ecd2, 'Otopark': 0xe9ddc4, 'Çardak': 0xf7e9cd, 'Trafo ve Jeneratör': 0xe4dcca, 'Spor Sahası': 0xf0e3c8, 'Diğer Yapı': 0xf6e7ca };
-  const TRIM = 0xe6cfa6, BROWN = 0x8a5a3c, GLASS = 0x9fd3ee, FRAME = 0xfffaf0, BRICK = 0xb98a6a;
+  // Modern/minimal palet: sıcak beyaz ve açık gri duvarlar, koyu doğrama, durum rengi yalnız çatı + şeritte
+  const WALL = { 'Villa': 0xf5f2eb, 'Apartman': 0xefece5, 'Triplex': 0xf7f4ee, 'Dubleks': 0xf1eee7, 'Müstakil Ev': 0xf6f3ec, 'Biyoloji Merkezi': 0xeeebe4, 'Butik': 0xf4f0e8, 'Kids Club': 0xf8f5ef, 'Havuz ve Mekanik Oda': 0xefece5, 'Arıtma Tesisi': 0xe7e4dd, 'Peyzaj': 0xf1eee7,
+    'Depo': 0xe9e5dc, 'Güvenlik Kulübesi': 0xf5f2eb, 'Otopark': 0xe3e0d9, 'Çardak': 0xf3efe7, 'Trafo ve Jeneratör': 0xdedbd4, 'Spor Sahası': 0xece9e2, 'Diğer Yapı': 0xf3f0e9 };
+  const TRIM = 0xd9d5cc, BROWN = 0x4a423b, GLASS = 0x7b9bb0, FRAME = 0xfbfaf7, BRICK = 0x6e665f, DARK = 0x353c44;
 
   function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
@@ -21,50 +22,53 @@ window.Site3D = (function () {
     el.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xfbefd9);
+    scene.background = new THREE.Color(0xf3efe8);
     const camera = new THREE.PerspectiveCamera(40, W() / H(), 0.5, 500);
 
     // ---- Malzeme önbelleği ve yardımcılar ----
     const mats = {};
-    const M = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c }));
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0xb8a07a, transparent: true, opacity: 0.55 });
+    const M = c => mats[c] || (mats[c] = c === GLASS
+      ? new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.15 })
+      : new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0 }));
     const shadowy = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 
-    function B(parent, w, h, d, x, y, z, color, noEdge) {
-      const g = new THREE.BoxGeometry(w, h, d);
-      const m = shadowy(new THREE.Mesh(g, M(color)));
+    // Kenar çizgisi yok: temiz yüzeyler, ayrım ışık ve gölgeden gelir (son parametre eski çağrılar için yok sayılır)
+    function B(parent, w, h, d, x, y, z, color) {
+      const m = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(color)));
       m.position.set(x, y + h / 2, z);
-      if (!noEdge) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
       parent.add(m); return m;
     }
     // Üçgen kesitli çatı. ridgeAlongX=false → sırt z boyunca (alın cepheye bakar)
     function gable(parent, span, len, height, color, x, y, z, ridgeAlongX, over) {
+      height *= 0.62; over *= 0.7;                              // modern: alçak eğimli, ince saçaklı çatı
       const s = span / 2 + over, depth = len + over * 2;
       const shape = new THREE.Shape(); shape.moveTo(-s, 0); shape.lineTo(s, 0); shape.lineTo(0, height); shape.closePath();
       const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
       g.translate(0, 0, -depth / 2);
       const m = shadowy(new THREE.Mesh(g, M(color)));
       m.position.set(x, y, z); if (ridgeAlongX) m.rotation.y = Math.PI / 2;
-      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeMat));
       parent.add(m); return m;
     }
+    // Pencere: ince koyu doğrama + koyu cam, ortada tek ince dikme
     function win(parent, x, y, z, w, h) {
       w = w || 0.85; h = h || 1.05;
-      B(parent, w + 0.2, h + 0.2, 0.08, x, y - 0.1, z, FRAME, true);
-      B(parent, w, h, 0.12, x, y, z + 0.02, GLASS, true);
-      B(parent, 0.05, h, 0.14, x, y, z + 0.03, FRAME, true);
+      B(parent, w + 0.1, h + 0.1, 0.08, x, y - 0.05, z, DARK);
+      B(parent, w, h, 0.12, x, y, z + 0.02, GLASS);
+      B(parent, 0.04, h, 0.14, x, y, z + 0.03, DARK);
     }
     function door(parent, x, y, z, w, h, color) {
-      B(parent, (w || 0.95) + 0.16, (h || 1.75) + 0.1, 0.08, x, y, z, FRAME, true);
-      B(parent, w || 0.95, h || 1.75, 0.14, x, y, z + 0.03, color || BROWN, true);
+      B(parent, (w || 0.95) + 0.08, (h || 1.75) + 0.05, 0.08, x, y, z, DARK);
+      B(parent, w || 0.95, h || 1.75, 0.14, x, y, z + 0.03, color || BROWN);
     }
+    // Ağaç: ince gövde + yumuşak küre taç, sönük yeşil (geometri paylaşılır)
+    const trunkG = new THREE.CylinderGeometry(0.12, 0.18, 1, 8), leafG = new THREE.SphereGeometry(1, 18, 14);
     function tree(parent, x, z, s, r, y) {
       y = y || 0;
-      const cols = [0x8fc98a, 0x9fd49a, 0x7fbf7a, 0xb3dc93];
-      const t = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.26 * s, 1.2 * s, 6), M(0x9a6b45)));
-      t.position.set(x, y + 0.6 * s, z);
-      const l = shadowy(new THREE.Mesh(new THREE.IcosahedronGeometry(1.15 * s, 1), M(cols[Math.floor(r() * cols.length)])));
-      l.position.set(x, y + 1.9 * s, z); parent.add(t, l);
+      const cols = [0xa9c79a, 0xb8d1a6, 0x9dbb91, 0xc2d6ae];
+      const t = shadowy(new THREE.Mesh(trunkG, M(0x8a7a6a)));
+      t.scale.set(s, 1.3 * s, s); t.position.set(x, y + 0.65 * s, z);
+      const l = shadowy(new THREE.Mesh(leafG, M(cols[Math.floor(r() * cols.length)])));
+      l.scale.set(1.1 * s, 1.05 * s, 1.1 * s); l.position.set(x, y + 1.95 * s, z); parent.add(t, l);
     }
     function cyl(parent, r, h, x, y, z, color) {
       const m = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), M(color)));
@@ -98,31 +102,31 @@ window.Site3D = (function () {
     const plotW = usedW + 4, plotD = totalD + 4;
 
     // Diorama tabanı
-    const base = shadowy(new THREE.Mesh(new THREE.BoxGeometry(plotW + 6, 1.6, plotD + 6), M(0xcfb28a)));
+    const base = shadowy(new THREE.Mesh(new THREE.BoxGeometry(plotW + 6, 1.6, plotD + 6), M(0xcdc8be)));
     base.position.y = -1.1; base.castShadow = false; scene.add(base);
-    const grass = shadowy(new THREE.Mesh(new THREE.BoxGeometry(plotW + 6, 0.3, plotD + 6), M(0xa8d08d)));
+    const grass = shadowy(new THREE.Mesh(new THREE.BoxGeometry(plotW + 6, 0.3, plotD + 6), M(0xc9dcb6)));
     grass.position.y = -0.15; grass.castShadow = false; scene.add(grass);
     const zoneBlockZ = (z, b) => z.cz + (b - (z.blocks - 1) / 2) * BLOCK_D;
     zones.forEach(z => {
-      const sand = new THREE.Mesh(new THREE.PlaneGeometry(z.w, z.d), M(0xefe3c8));
+      const sand = new THREE.Mesh(new THREE.PlaneGeometry(z.w, z.d), M(0xf1eee7));
       sand.rotation.x = -Math.PI / 2; sand.position.set(z.cx, 0.01, z.cz); sand.receiveShadow = true; scene.add(sand);
       for (let b = 0; b < z.blocks; b++) {
         const bz = zoneBlockZ(z, b);
-        const road = new THREE.Mesh(new THREE.PlaneGeometry(z.w, ROAD), M(0xd9cfbd));
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(z.w, ROAD), M(0xc4c1ba));
         road.rotation.x = -Math.PI / 2; road.position.set(z.cx, 0.03, bz); road.receiveShadow = true; scene.add(road);
         for (let x = z.cx - z.w / 2 + 2; x < z.cx + z.w / 2 - 1; x += 3) {
-          const d = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.18), M(0xfffaf0));
+          const d = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.14), M(0xf7f5f0));
           d.rotation.x = -Math.PI / 2; d.position.set(x, 0.04, bz); scene.add(d);
         }
       }
     });
     // Çit
-    const post = new THREE.BoxGeometry(0.2, 0.9, 0.2), rail = M(0xfffaf0);
+    const post = new THREE.BoxGeometry(0.1, 0.7, 0.1), rail = M(0xd2cec4);
     const fenceRun = (x1, z1, x2, z2) => {
-      const len = Math.hypot(x2 - x1, z2 - z1), n = Math.round(len / 1.6);
-      for (let i = 0; i <= n; i++) { const p = shadowy(new THREE.Mesh(post, rail)); p.position.set(x1 + (x2 - x1) * i / n, 0.45, z1 + (z2 - z1) * i / n); scene.add(p); }
-      const r = shadowy(new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1) || 0.08, 0.1, Math.abs(z2 - z1) || 0.08), rail));
-      r.position.set((x1 + x2) / 2, 0.7, (z1 + z2) / 2); scene.add(r);
+      const len = Math.hypot(x2 - x1, z2 - z1), n = Math.round(len / 2.4);
+      for (let i = 0; i <= n; i++) { const p = shadowy(new THREE.Mesh(post, rail)); p.position.set(x1 + (x2 - x1) * i / n, 0.35, z1 + (z2 - z1) * i / n); scene.add(p); }
+      const r = shadowy(new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1) || 0.05, 0.05, Math.abs(z2 - z1) || 0.05), rail));
+      r.position.set((x1 + x2) / 2, 0.6, (z1 + z2) / 2); scene.add(r);
     };
     const rnd = rng(7);
     zones.forEach(z => {
@@ -139,7 +143,7 @@ window.Site3D = (function () {
         B(g, 6, 2.8, 5, -1.2, Y0, 0, wall);
         B(g, 2.6, 2.1, 3.6, 2.9, Y0, 0.2, wall);                // garaj
         B(g, 2.9, 0.2, 4, 2.9, Y0 + 2.1, 0.2, roof);
-        B(g, 1.7, 1.5, 0.1, 2.9, Y0, 2.03, 0xe9dcc0, true);     // garaj kapısı
+        B(g, 1.7, 1.5, 0.1, 2.9, Y0, 2.03, 0xd8d3c8, true);     // garaj kapısı
         gable(g, 5, 6, 1.8, roof, -1.2, Y0 + 2.8, 0, true, 0.4);
         B(g, 0.6, 1.5, 0.6, -2.9, Y0 + 3.0, -0.8, BRICK);       // baca
         door(g, -1.2, Y0, 2.5, 0.95, 1.75); B(g, 2.2, 0.15, 1, -1.2, Y0, 3.0, TRIM);
@@ -154,11 +158,11 @@ window.Site3D = (function () {
         const cx = [-3.375, -1.125, 1.125, 3.375];
         for (let k = 1; k < 4; k++) for (const x of cx) win(g, x, Y0 + k * FH + 0.8, 3.0);
         win(g, -3.375, Y0 + 0.8, 3.0); win(g, 3.375, Y0 + 0.8, 3.0);
-        door(g, 0, Y0, 3.0, 1.4, 2.0, 0x9fd3ee);
+        door(g, 0, Y0, 3.0, 1.4, 2.0, GLASS);
         B(g, 2.6, 0.16, 1.3, 0, Y0 + 2.25, 3.5, roof);          // giriş saçağı (durum rengi)
         for (let k = 1; k < 4; k++) for (const x of [-1.125, 1.125]) {
-          B(g, 1.6, 0.14, 0.8, x, Y0 + k * FH, 3.4, 0xf1e5cc);
-          B(g, 1.6, 0.45, 0.06, x, Y0 + k * FH + 0.14, 3.76, 0xcdb892, true);
+          B(g, 1.6, 0.14, 0.8, x, Y0 + k * FH, 3.4, 0xe6e2da);
+          B(g, 1.6, 0.45, 0.06, x, Y0 + k * FH + 0.14, 3.76, 0xbdb8ad, true);
         }
         B(g, 9.5, 0.3, 6.5, 0, Y0 + H, 0, roof);
         B(g, 1.9, 1.1, 1.9, -2.8, Y0 + H + 0.3, -1.4, wall);
@@ -171,7 +175,7 @@ window.Site3D = (function () {
         B(g, 5.2, 2.3, 3.6, 0, Y0 + 2.3, -0.7, wall);
         B(g, 4, 2.3, 2.8, -0.6, Y0 + 4.6, -0.9, wall);
         B(g, 1.6, 0.14, 1.6, 2.1, Y0 + 4.6, -0.9 + 0.2, TRIM);   // üst teras
-        B(g, 5.4, 0.45, 0.06, 0, Y0 + 2.3, 2.45, 0xcdb892, true);
+        B(g, 5.4, 0.45, 0.06, 0, Y0 + 2.3, 2.45, 0xbdb8ad, true);
         B(g, 4.4, 0.3, 3.2, -0.6, Y0 + 6.9, -0.9, roof);
         door(g, 0, Y0, 2.5, 0.95, 1.75); B(g, 1.8, 0.16, 0.9, 0, Y0 + 1.9, 2.95, roof);
         win(g, -2, Y0 + 0.8, 2.5); win(g, 2, Y0 + 0.8, 2.5);
@@ -187,7 +191,7 @@ window.Site3D = (function () {
           gable(g, 3.4, 5, 1.7, roof, x0, Y0 + 4.8, 0, false, 0.25);
           door(g, x0 - s * 0.75, Y0, 2.5, 0.9, 1.7); win(g, x0 + s * 0.8, Y0 + 0.8, 2.5, 0.8, 1.0);
           win(g, x0 - 0.75, Y0 + 3.0, 2.5, 0.8, 1.0); win(g, x0 + 0.75, Y0 + 3.0, 2.5, 0.8, 1.0);
-          B(g, 2.2, 0.12, 0.7, x0, Y0 + 2.4, 2.8, 0xf1e5cc);
+          B(g, 2.2, 0.12, 0.7, x0, Y0 + 2.4, 2.8, 0xe6e2da);
         }
         B(g, 0.14, 4.85, 5.05, 0, Y0, 0, 0xd9c29a, true);
         return 6.5;
@@ -210,7 +214,7 @@ window.Site3D = (function () {
         B(g, 9, 3.2, 5.5, 0, Y0, -0.3, wall);
         B(g, 9.4, 0.3, 5.9, 0, Y0 + 3.2, -0.3, roof);
         for (const x of [-3.3, -1.7, 1.7, 3.3]) win(g, x, Y0 + 0.9, 2.46, 1.1, 1.7);
-        door(g, 0, Y0, 2.46, 1.1, 1.9, 0x9fd3ee);
+        door(g, 0, Y0, 2.46, 1.1, 1.9, GLASS);
         cyl(g, 0.9, 1.3, -2.2, Y0 + 3.5, -0.8, 0xbfe3f2); cyl(g, 0.9, 1.3, 2.2, Y0 + 3.5, -0.8, 0xbfe3f2);
         B(g, 2.4, 0.9, 0.1, 0, Y0 + 2.2, 2.5, FRAME, true);       // tabela
         return 5.4;
@@ -228,7 +232,7 @@ window.Site3D = (function () {
         B(g, 6, 2.6, 4.5, -1.7, Y0, 0, wall);
         gable(g, 4.5, 6, 1.5, roof, -1.7, Y0 + 2.6, 0, true, 0.35);
         door(g, -1.7, Y0, 2.25, 1.0, 1.7, 0xf29fa0); win(g, -3.8, Y0 + 0.9, 2.25, 0.9, 1.0); win(g, 0.4, Y0 + 0.9, 2.25, 0.9, 1.0);
-        B(g, 1.3, 1.8, 1.3, 3.5, Y0, -1.5, 0x9fd3ee); B(g, 1.7, 0.2, 1.7, 3.5, Y0 + 1.8, -1.5, roof);
+        B(g, 1.3, 1.8, 1.3, 3.5, Y0, -1.5, GLASS); B(g, 1.7, 0.2, 1.7, 3.5, Y0 + 1.8, -1.5, roof);
         const sl = B(g, 1.0, 0.14, 2.6, 3.5, Y0 + 0.5, 0.3, 0xf29fa0, true); sl.rotation.x = -0.55;
         B(g, 2.2, 0.2, 2.2, 3.5, Y0, 2.6, 0xe8d39a);
         return 4.2;
@@ -262,7 +266,7 @@ window.Site3D = (function () {
       'Depo'(g, roof, wall) {
         B(g, 5.4, 2.6, 4.2, -0.8, Y0, 0, wall);
         gable(g, 4.2, 5.4, 1.1, roof, -0.8, Y0 + 2.6, 0, true, 0.3);
-        B(g, 2.6, 2.1, 0.12, -0.8, Y0, 2.15, 0xcdb892);                          // sürgülü kapı
+        B(g, 2.6, 2.1, 0.12, -0.8, Y0, 2.15, 0xbdb8ad);                          // sürgülü kapı
         B(g, 0.06, 2.1, 0.14, -0.8, Y0, 2.18, 0xb09a74, true);
         win(g, 1.4, Y0 + 1.4, 2.1, 0.7, 0.6);
         B(g, 1.0, 0.9, 1.0, 3.4, Y0, 1.0, 0xd9b27c); B(g, 1.0, 0.9, 1.0, 3.4, Y0, -0.2, 0xd9b27c); B(g, 0.9, 0.8, 0.9, 3.4, Y0 + 0.9, 0.4, 0xe3c291); // kasalar
@@ -271,7 +275,7 @@ window.Site3D = (function () {
       'Güvenlik Kulübesi'(g, roof, wall) {
         B(g, 2.6, 2.5, 2.6, -1.5, Y0, 0, wall);
         B(g, 3.2, 0.25, 3.2, -1.5, Y0 + 2.5, 0, roof);
-        win(g, -2.2, Y0 + 1.0, 1.32, 1.0, 1.1); door(g, -0.7, Y0, 1.32, 0.8, 1.7, 0x9fd3ee);
+        win(g, -2.2, Y0 + 1.0, 1.32, 1.0, 1.1); door(g, -0.7, Y0, 1.32, 0.8, 1.7, GLASS);
         B(g, 0.3, 1.6, 0.3, 1.6, Y0, 1.8, 0xfffaf0); B(g, 4.2, 0.2, 0.2, 3.5, Y0 + 1.5, 1.8, 0xe5533d);   // bariyer
         for (let k = 0; k < 4; k++) B(g, 0.5, 0.21, 0.21, 2.2 + k * 1.0, Y0 + 1.5, 1.8, 0xfffaf0, true);
         return 3.2;
@@ -279,7 +283,7 @@ window.Site3D = (function () {
       'Otopark'(g, roof, wall) {
         B(g, 9.6, 0.1, 7.4, 0, Y0, 0, 0x8f8a83, true);
         for (let k = -3; k <= 3; k++) B(g, 0.12, 0.02, 3.2, k * 1.35, Y0 + 0.1, 0, 0xfffaf0, true);
-        const cars = [[-2.7, 0xf29fa0], [0, 0x9fd3ee], [2.7, 0xf0d08a]];
+        const cars = [[-2.7, 0xf29fa0], [0, GLASS], [2.7, 0xf0d08a]];
         cars.forEach(([x, c]) => { B(g, 1.1, 0.6, 2.2, x, Y0 + 0.12, 0, c); B(g, 0.9, 0.5, 1.2, x, Y0 + 0.72, 0.1, 0xdff1fa, true); });
         for (const x of [-4.4, 4.4]) for (const z of [-2.8, 2.8]) B(g, 0.2, 2.6, 0.2, x, Y0, z, 0xfffaf0, true);
         B(g, 9.8, 0.2, 6.4, 0, Y0 + 2.6, 0, roof);
@@ -324,14 +328,16 @@ window.Site3D = (function () {
     function label(name, type, pct) {
       const c = document.createElement('canvas'); c.width = 320; c.height = 132;
       const g = c.getContext('2d');
-      g.fillStyle = 'rgba(255,250,238,.96)'; g.strokeStyle = '#d9c29a'; g.lineWidth = 4;
-      g.beginPath(); g.roundRect(6, 6, 308, 120, 26); g.fill(); g.stroke();
-      g.fillStyle = '#5b4332'; g.font = 'bold 34px system-ui,sans-serif'; g.textAlign = 'center';
-      g.fillText(name.length > 15 ? name.slice(0, 14) + '…' : name, 160, 46);
-      g.fillStyle = '#e9dcc2'; g.beginPath(); g.roundRect(28, 66, 264, 22, 11); g.fill();
+      // Sade beyaz kapsül, yumuşak gölge; ad solda, yüzde sağda, ince ilerleme çubuğu
+      g.save(); g.shadowColor = 'rgba(40,36,30,.18)'; g.shadowBlur = 14; g.shadowOffsetY = 4;
+      g.fillStyle = 'rgba(255,255,255,.97)'; g.beginPath(); g.roundRect(12, 10, 296, 96, 28); g.fill(); g.restore();
+      g.fillStyle = '#2f3a44'; g.font = '600 32px system-ui,sans-serif'; g.textAlign = 'left';
+      g.fillText(name.length > 12 ? name.slice(0, 11) + '…' : name, 34, 54);
+      g.textAlign = 'right'; g.fillStyle = '#' + statusFor(pct).toString(16).padStart(6, '0'); g.font = '700 30px system-ui,sans-serif';
+      g.fillText('%' + pct, 286, 54);
+      g.fillStyle = '#ebe8e1'; g.beginPath(); g.roundRect(34, 72, 252, 10, 5); g.fill();
       g.fillStyle = '#' + statusFor(pct).toString(16).padStart(6, '0');
-      if (pct > 0) { g.beginPath(); g.roundRect(28, 66, Math.max(22, 264 * pct / 100), 22, 11); g.fill(); }
-      g.fillStyle = '#5b4332'; g.font = 'bold 24px system-ui,sans-serif'; g.fillText('%' + pct, 160, 112);
+      if (pct > 0) { g.beginPath(); g.roundRect(34, 72, Math.max(10, 252 * pct / 100), 10, 5); g.fill(); }
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
       s.scale.set(6.4, 2.64, 1); s.renderOrder = 10; return s;
     }
@@ -342,11 +348,11 @@ window.Site3D = (function () {
     function zoneLabel(name, count, pct) {
       const c = document.createElement('canvas'); c.width = 512; c.height = 128;
       const g = c.getContext('2d');
-      g.fillStyle = '#a8683f'; g.strokeStyle = '#fffaf0'; g.lineWidth = 6;
-      g.beginPath(); g.roundRect(6, 6, 500, 116, 30); g.fill(); g.stroke();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 48px system-ui,sans-serif';
-      g.fillText(name.length > 18 ? name.slice(0, 17) + '…' : name, 256, 62);
-      g.font = '28px system-ui,sans-serif'; g.fillText(count + ' yapı · %' + pct, 256, 102);
+      g.fillStyle = '#353c44';
+      g.beginPath(); g.roundRect(8, 8, 496, 112, 56); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 44px system-ui,sans-serif';
+      g.fillText(name.length > 18 ? name.slice(0, 17) + '…' : name, 256, 58);
+      g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '26px system-ui,sans-serif'; g.fillText(count + ' yapı · %' + pct, 256, 96);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
       s.scale.set(20, 5, 1); s.renderOrder = 11; return s;
     }
@@ -359,8 +365,8 @@ window.Site3D = (function () {
       const grp = new THREE.Group(); grp.position.set(x, 0, zoneBlockZ(z, Math.floor(row / 2)) + side * rowZ); grp.userData.baseZ = grp.position.z; grp.userData.baseX = x;
       if (side === 1) grp.rotation.y = Math.PI;
       const color = statusFor(it.pct);
-      B(grp, PAD_W, 0.3, PAD_D, 0, 0, 0, 0xeadfc8);
-      B(grp, PAD_W + 0.02, 0.34, 0.5, 0, 0, PAD_D / 2 - 0.25, color, true);   // durum şeridi
+      B(grp, PAD_W, 0.3, PAD_D, 0, 0, 0, 0xe2ded5);
+      B(grp, PAD_W + 0.02, 0.34, 0.3, 0, 0, PAD_D / 2 - 0.15, color);   // durum şeridi
       const b = (builders[it.type] || builders['Villa'])(grp, color, WALL[it.type] || WALL['Villa']);
       const lb = label(it.name, it.type, it.pct); lb.position.set(0, Y0 + b + 2.2, 0);
       lb.userData.noPick = true; grp.add(lb);
@@ -368,8 +374,8 @@ window.Site3D = (function () {
     }));
 
     // ---- Işık ----
-    scene.add(new THREE.HemisphereLight(0xfff4e0, 0xcfb28a, 0.95));
-    const sun = new THREE.DirectionalLight(0xfff1d6, 0.75);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe6dfd2, 1.75));
+    const sun = new THREE.DirectionalLight(0xfff3e0, 1.25);
     sun.position.set(plotW * 0.35, 60, plotD * 0.5);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera; sc.left = -plotW / 2 - 6; sc.right = plotW / 2 + 6; sc.top = plotD / 2 + 8; sc.bottom = -plotD / 2 - 8; sc.near = 5; sc.far = 100 + Math.hypot(plotW, plotD);
@@ -463,7 +469,7 @@ window.Site3D = (function () {
       dispose() {
         alive = false; ro.disconnect(); bar.remove();
         scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map && o.material.map.dispose(); o.material.dispose(); } });
-        Object.values(mats).forEach(m => m.dispose()); edgeMat.dispose();
+        Object.values(mats).forEach(m => m.dispose());
         renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); dom.remove();
       }
     };

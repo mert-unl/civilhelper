@@ -55,7 +55,10 @@ Yerelde `main` dalında bir commit var (`ef52a2b`, ilk sürüm). Bu dosyanın g�
 - **Durumlar** (`STAT`): 0 Başlanmadı %0, 1 Yeni başlandı %25, 2 Devam ediyor %50, 3 Az kaldı %75, 4 Bitti %100. Yapı yüzdesi = iş yüzdelerinin düz ortalaması.
 - **Şablon metni**: `# Bölüm` yeni bölüm açar, `Grup: iş, iş` bir grup. İş ve grup adında `,` `:` (ve `|`) olmamalı.
 - **`PRESET_VER` artırmak tüm kayıtlı şablonları hazırlarla ezer.** Sadece gerçekten gerekirse artır.
-- Fotoğraflar IndexedDB `santiye-foto` / store `p`; **yedek dosyasına dahil DEĞİL**.
+- `hidden: { 'Grup|İş': 1 }` (yapı bazında): bu yapıdan kaldırılan HAZIR işler. `spacesOf` bunları eler (yüzde/hakediş/rapor dışında kalır); villa ekranı altında "Kaldırılan işler" kartından geri gelir. Kendi eklenen iş ise `extra`'dan kalıcı silinir.
+- Fotoğraflar IndexedDB `santiye-foto` / store `p`. **Yedek dosyasına DAHİL** (`photos: { id: dataURL }`, `buildBackup`/`restoreText`); fotoğrafsız eski yedekler de yüklenir. Menüde "Yedeği paylaş" (Web Share, olmazsa indirir).
+- Sorumlu/taşeron: `state.people = ['Ali', ...]` (seçici listesi) + yapı bazında `who: { 'Grup|İş': 'Ali' }`. Yardımcılar `whoOf`, `peopleAll`, `setWho`, `openTasksOf`. İş satırında 👷 düğmesi (alttan seçici, başlığın atanmamış diğer işlerine de atamayı sorar), yapı ekranında kişi filtre şeridi (`view.who`), Ara'da kişi seçimi (`view.qwho`, sorgu boş olabilir), WhatsApp raporunda "KİŞİ BAZLI KALAN İŞLER", ⋮ menüsünde "Kişileri yönet" (yeniden adlandır/sil).
+- Geri al: `undoToast(v, [[k,eski,yeni]], msg)`, durum düğmesi ve "✓ Hepsi" sonrası 5 sn çıkar; günlükten o kaydı da siler. Yapı ekranında ‹ › düğmeleri + yana kaydırma (`swipe` kancaları; `ontouch*` değil `addEventListener`).
 
 ## Ana fonksiyonlar (app.js)
 - Durum: `setStatus(v,k,n)` TEK giriş noktası (günlüğe yazar, `dirtySnap`). `save()` günlük snapshot'ı da alır. `progress`, `sectionProgress`, `overall`, `spacesOf(v)` (şablon + extra).
@@ -82,12 +85,12 @@ Yerelde `main` dalında bir commit var (`ef52a2b`, ilk sürüm). Bu dosyanın g�
 ## Yapılacaklar (öncelik sırasıyla)
 1. **GitHub'a gönder** (yukarıdaki Git bölümü) ve bu NOTLAR güncellemesini commit et.
 2. **Telefonda dene**: gerçek cihazda görsel/ince ayar, dokunma hedefleri, etiket boyutu, 3D performans. Service worker + çevrimdışı + "Ana ekrana ekle". Yayınlama gerekirse private/yetkili bir adres (Netlify Drop vb.), gizli veri koyma, kullanıcıdan onay al.
-3. **Fotoğraflar yedeğe dahil değil / yapı silinince IDB'de yetim kalıyor**: yedeğe base64 ekle ya da ayrı "fotoğraf yedeği", yapı silmede temizlik (silme akışında `deleteVilla` temizliyor ama eski veriler için tarama yok).
+3. (YAPILDI: fotoğraflı yedek, paylaş, geri al, toplu bitir, yapıdan yapıya geçiş.) Kalan: yapı silinince IDB'de yetim fotoğraf (eski veriler için tarama yok); paylaşım gerçek telefonda denenmedi (kullanıcı dokunuşu zaman aşımı olursa dosya iner).
 4. Kalan `prompt` tabanlı girişleri düzgün forma çevir: `+ İş`, `+ Başlık`, not, metraj, sorun, yeniden adlandırma, yeni grup adı.
 5. İş ağırlıkları (alçı ile boya aynı yüzdeyi saymasın). `STAT` ağırlıkları app.js başında.
 6. Şablon düzenlenince yetim kalan durumlar (grup/iş yeniden adlandırınca eski durum kaybolur): sabit id ya da kayıt öncesi uyarı. Şablon metni doğrulaması yok. Hazır işleri yapı bazında gizleme/silme.
 7. Her dokunuşta tüm ekran yeniden çiziliyor (`keepScroll`): iş listesi büyürse sadece ilgili satırı güncelle. Durum değişikliği için "Geri al".
-8. Önerilip yapılmayanlar: taşeron/sorumlu ve filtre, hedef tarih + gecikme uyarısı, haftalık özet kartı, QR kod, sesle not, koyu tema/büyük yazı, çoklu şantiye, tek yönlü paylaşım, gerçek senkron (sunucu/hesap, en sona), 3D'de sürükleyerek konumlandırma / ısı haritası / zaman oynatma, Excel/PDF dışa aktarmanın zenginleştirilmesi (fotoğraflı PDF).
+8. Önerilip yapılmayanlar (taşeron/sorumlu + filtre YAPILDI): hedef tarih + gecikme uyarısı, haftalık özet kartı, QR kod, sesle not, koyu tema/büyük yazı, çoklu şantiye, tek yönlü paylaşım, gerçek senkron (sunucu/hesap, en sona), 3D'de sürükleyerek konumlandırma / ısı haritası / zaman oynatma, Excel/PDF dışa aktarmanın zenginleştirilmesi (fotoğraflı PDF).
 9. Kod yapısı: `app.js` tek dosyada büyüyor (~900 satır); şablonlar `presets.js`, durum/yüzde mantığı ayrı dosya olabilir. Hazır şablon güncellemesini kullanıcı düzenlemesinden ayrı katmanda tut (PRESET_VER tuzağı).
 
 ## Kullanıcı tercihleri (bu projeden)
